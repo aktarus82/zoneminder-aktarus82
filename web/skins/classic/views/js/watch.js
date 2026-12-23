@@ -1013,7 +1013,8 @@ function streamReStart(oldId, newId) {
   document.querySelector('title').textContent = currentMonitor.name;
   const url = new URL(document.location.href);
   url.searchParams.set('mid', monitorId);
-  history.pushState(null, "", url);
+  // Not pushState: nothing handles popstate here, so Back would only change the address
+  history.replaceState(null, "", url);
 
   zmPanZoom.action('disable', {id: oldId});
   if (monitorStream) {

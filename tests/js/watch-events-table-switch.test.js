@@ -54,7 +54,7 @@ function restart(newType) {
       createElement: () => ({}),
       location: {href: 'http://localhost/zm/index.php?view=watch&mid=1'},
     },
-    history: {pushState: () => {}},
+    history: {replaceState: () => {}},
     zmPanZoom: {action: () => {}, init: () => {}},
     setInterval: () => 1, clearInterval: () => {},
     setTimeout: () => 0, clearTimeout: () => 0,

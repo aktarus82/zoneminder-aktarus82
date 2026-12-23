@@ -118,7 +118,7 @@ test('streamReStart moves a volume slider with no stream', () => {
   };
   const g = loadSource({
     document: doc,
-    history: {pushState: () => {}},
+    history: {replaceState: () => {}},
     zmPanZoom: {action: () => {}, init: () => {}},
     eventListTable: {bootstrapTable: () => {}},
   });
