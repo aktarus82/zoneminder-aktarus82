@@ -1019,6 +1019,10 @@ function streamReStart(oldId, newId) {
   if (monitorStream) {
     monitorStream.isActive = false;
     monitorStream.kill();
+    // An img removed from the page keeps loading. If zms misses CMD_QUIT it holds one
+    // of the few connections a browser opens to a server until it is garbage collected.
+    const oldElement = monitorStream.getElement();
+    if (oldElement && oldElement.nodeName === 'IMG') oldElement.removeAttribute('src');
   } else {
     console.log("No monitorStream?");
   }
