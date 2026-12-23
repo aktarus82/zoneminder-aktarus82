@@ -471,11 +471,16 @@ function reloadWindow() {
 
 function exportMonitors() {
   var link = document.createElement('a');
-  link.href = thisUrl + '?request=console&task=export';
+  link.href = thisUrl + '?request=console&task=export' +
+    table.bootstrapTable('getSelections').map((sel) => '&mids[]=' + sel._id).join('');
   link.download = 'zm_monitors_export.json';
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+function importMonitors() {
+  getModal('importMonitors', '', function() {});
 }
 
 function resetSort() {
@@ -493,14 +498,14 @@ function initPage() {
   table.bootstrapTable({
     icons: icons,
     buttons: function() {
-      return {
+      const buttons = {
         exportMonitors: {
           text: 'Export',
           icon: 'fa-download',
           event: exportMonitors,
           attributes: {
-            'aria-label': 'Export monitors as JSON',
-            'title': 'Export monitors as JSON'
+            'aria-label': 'Export the selected monitors, or all if none are selected, as JSON',
+            'title': 'Export the selected monitors, or all if none are selected, as JSON'
           }
         },
         resetSort: {
@@ -513,6 +518,18 @@ function initPage() {
           }
         }
       };
+      if (canCreateMonitors) {
+        buttons.importMonitors = {
+          text: 'Import',
+          icon: 'fa-upload',
+          event: importMonitors,
+          attributes: {
+            'aria-label': 'Import monitors from JSON',
+            'title': 'Import monitors from JSON'
+          }
+        };
+      }
+      return buttons;
     }
   });
   // Hide these columns on first run when no cookie is saved

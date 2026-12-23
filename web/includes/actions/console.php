@@ -94,4 +94,24 @@ if ($action == 'delete') {
     } // end foreach monitor in MarkMid
   } // markMids is set and we aren't limited to specific monitors
 } // end if action == Delete
+
+if ($action == 'import') {
+  if (!canCreate('Monitors') or $user->unviewableMonitorIds()) {
+    ZM\Warning('No permission to import monitors');
+    $error_message .= 'You do not have permission to add monitors.<br/>';
+    return;
+  }
+
+  $file = isset($_FILES['import_file']) ? $_FILES['import_file'] : null;
+  if (!$file or !is_string($file['tmp_name']) or $file['error'] or !is_uploaded_file($file['tmp_name'])) {
+    $error_message .= 'No file was uploaded, or it is larger than PHP accepts.<br/>';
+    return;
+  }
+
+  require_once('includes/monitor_import.php');
+  $import = importMonitorsJSON(file_get_contents($file['tmp_name']));
+  foreach ($import['monitors'] as $monitor) startImportedMonitor($monitor);
+  foreach ($import['messages'] as $message) $error_message .= validHtmlStr($message).'<br/>';
+  if (!$error_message) $redirect = '?view=console';
+} // end if action == import
 ?>

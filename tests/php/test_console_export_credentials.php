@@ -5,6 +5,8 @@ namespace ZM {
     private $row;
     public function __construct($row) { $this->row = $row; }
     public function to_json() { return json_encode($this->row); }
+    public function __call($fn, $args) { return $this; } // Manufacturer(), Model(), Control()
+    public function Name() { return ''; }
   }
 
   class Zone {

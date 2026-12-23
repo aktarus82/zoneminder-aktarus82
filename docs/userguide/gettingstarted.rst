@@ -134,6 +134,18 @@ This is the Console window in ZoneMinder and shows a summary of your Monitors, a
 [P] Console Filter
     This is a visual filter which lets you filter the console display based on text you enter. While this may not be particularly useful for small systems, ZoneMinder is also used in larger installations with well over 200+ cameras and this visual filter helps reduce the monitors you are viewing at one time.
 
+Copying Monitors to Another Install
+-----------------------------------
+
+The :guilabel:`Export` button above the Console's list of monitors saves the settings of the selected monitors, or of all monitors if none are selected, to a JSON file. On the other install, choose that file with the :guilabel:`Import` button, which is shown to users who may create monitors.
+
+* Zones, groups, linked monitors, manufacturer, model and control type are carried over. A control type has to exist on the other install already.
+* A monitor whose name is already in use is skipped. Nothing is overwritten.
+* Imported monitors use the default storage area. Recorded events are not copied.
+* Monitors that are set to capture start doing so as soon as they are imported.
+
+The file contains the camera passwords, so keep it private.
+
 Adding Monitors
 ---------------
 

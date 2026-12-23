@@ -43,6 +43,10 @@ class Zone extends ZM_Object {
     return ZM_Object::_find_one(self::class, $parameters, $options);
   }
 
+  public function getDefaults() {
+    return $this->defaults;
+  }
+
   public function Monitor() {
     if (isset($this->{'MonitorId'})) {
       $Monitor = Monitor::find_one(array('Id'=>$this->{'MonitorId'}));

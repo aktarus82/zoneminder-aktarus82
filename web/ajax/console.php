@@ -736,8 +736,12 @@ function exportMonitorsJSON() {
   }
 
   // Fields to exclude from export (runtime/instance-specific, not useful for import)
-  $exclude_fields = array('Id', 'Deleted', 'ServerId', 'StorageId', 'Sequence', 'ZoneCount');
-  $zone_exclude_fields = array('Id', 'MonitorId');
+  // The Ids stay in: LinkedMonitors refers to them, and the import maps them to new ones.
+  $exclude_fields = array('Deleted', 'ServerId', 'StorageId', 'Sequence', 'ZoneCount');
+  $zone_exclude_fields = array('MonitorId');
+
+  // Only export the monitors asked for, or all of them if none are given
+  $mids = isset($_REQUEST['mids']) ? array_filter((array)$_REQUEST['mids'], 'is_scalar') : null;
 
   // Get all non-deleted visible monitors
   $sql = 'SELECT M.* FROM Monitors AS M WHERE M.Deleted=false ORDER BY M.Sequence ASC';
@@ -768,6 +772,7 @@ function exportMonitorsJSON() {
   );
 
   foreach ($db_monitors as $db_row) {
+    if ($mids !== null and !in_array((string)$db_row['Id'], array_map('strval', $mids), true)) continue;
     if (!visibleMonitor($db_row['Id'])) continue;
 
     $Monitor = new ZM\Monitor($db_row);
@@ -776,6 +781,11 @@ function exportMonitorsJSON() {
     $monitor_data = json_decode($Monitor->to_json(), true);
     foreach ($exclude_fields as $field) {
       unset($monitor_data[$field]);
+    }
+
+    // The ids of these differ between installs, so add their names
+    foreach (array('Manufacturer', 'Model', 'Control') as $field) {
+      $monitor_data[$field] = $Monitor->$field()->Id() ? $Monitor->$field()->Name() : '';
     }
 
     // Add group names

@@ -25,4 +25,7 @@ if ( canEdit('System') && ZM_DYN_SHOW_DONATE_REMINDER ) {
 var showDonatePopup = <?php echo isset($showDonatePopup )?'true':'false' ?>;
 
 var ZM_WEB_EVENTS_VIEW = '<?php echo ZM_WEB_EVENTS_VIEW ?>';
-
+const canCreateMonitors = <?php
+global $user;
+echo (canCreate('Monitors') and !($user and $user->unviewableMonitorIds())) ? 'true' : 'false';
+?>;
