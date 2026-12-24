@@ -796,45 +796,8 @@ function zmcCheck($monitor) {
   return daemonCheck('zmc', $zmcArgs);
 }
 
-function getImageSrc($event, $frame, $scale=SCALE_BASE, $captureOnly=false, $overwrite=false) {
-  $Event = new ZM\Event($event);
-  return $Event->getImageSrc($frame, $scale, $captureOnly, $overwrite);
-}
-
 function viewImagePath($path, $querySep='&amp;') {
   return '?view=image'.$querySep.'path='.$path;
-}
-
-function createListThumbnail($event, $overwrite=false) {
-  # Load the frame with the highest score to use as a thumbnail
-  if ( !($frame = dbFetchOne('SELECT * FROM Frames WHERE EventId=? AND Score=? ORDER BY FrameId LIMIT 1', NULL, array($event['Id'], $event['MaxScore']) )) )
-    return false;
-
-  $frameId = $frame['FrameId'];
-
-  if ( ZM_WEB_LIST_THUMB_WIDTH ) {
-    $thumbWidth = ZM_WEB_LIST_THUMB_WIDTH;
-    $scale = (SCALE_BASE*ZM_WEB_LIST_THUMB_WIDTH)/$event['Width'];
-    $thumbHeight = reScale($event['Height'], $scale);
-  } elseif ( ZM_WEB_LIST_THUMB_HEIGHT ) {
-    $thumbHeight = ZM_WEB_LIST_THUMB_HEIGHT;
-    $scale = (SCALE_BASE*ZM_WEB_LIST_THUMB_HEIGHT)/$event['Height'];
-    $thumbWidth = reScale($event['Width'], $scale);
-  } else {
-    ZM\Fatal('No thumbnail width or height specified, please check in Options->Web');
-  }
-
-  $imageData = getImageSrc($event, $frame, $scale, false, $overwrite);
-  if ( !$imageData ) {
-    return false;
-  }
-
-  $thumbData = $frame;
-  $thumbData['Path'] = $imageData['thumbPath'];
-  $thumbData['Width'] = (int)$thumbWidth;
-  $thumbData['Height'] = (int)$thumbHeight;
-
-  return $thumbData;
 }
 
 # This takes more than one scale amount, so it runs through each and alters dimension.
@@ -1630,7 +1593,7 @@ function logState() {
         $count['Level'] = ZM\Logger::FATAL;
       if ( !($levelCount = $levelCounts[$count['Level']]) ) {
         ZM\Error('Unexpected Log level '.$count['Level']);
-        next;
+        continue;
       }
       if ( $levelCount[1] && $count['LevelCount'] >= $levelCount[1] ) {
         $state = 'alarm';

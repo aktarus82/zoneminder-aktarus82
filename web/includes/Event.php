@@ -424,34 +424,6 @@ class Event extends ZM_Object {
     return $this->{'DiskSpace'};
   }
 
-  function createListThumbnail( $overwrite=false ) {
-    # The idea here is that we don't really want to use the analysis jpeg as the thumbnail.  
-    # The snapshot image will be generated during capturing
-    if ( file_exists($this->Path().'/snapshot.jpg') ) {
-      Debug("snapshot exists");
-      $frame = null;
-    } else {
-      # Load the frame with the highest score to use as a thumbnail
-      if ( !($frame = dbFetchOne( 'SELECT * FROM Frames WHERE EventId=? AND Score=? ORDER BY FrameId LIMIT 1', NULL, array( $this->{'Id'}, $this->{'MaxScore'} ) )) ) {
-        Error("Unable to find a Frame matching max score " . $this->{'MaxScore'} . ' for event ' . $this->{'Id'} );
-        // FIXME: What if somehow the db frame was lost or score was changed?  Should probably try another search for any frame.
-        return false;
-      }
-    }
-
-    $imageData = $this->getImageSrc($frame, $scale, false, $overwrite);
-    if ( ! $imageData ) {
-      return false;
-    }
-    $thumbData = $frame;
-    $thumbData['Path'] = $imageData['thumbPath'];
-    $thumbData['Width'] = $this->ThumbnailWidth();
-    $thumbData['Height'] = $this->ThumbnailHeight();
-    $thumbData['url'] = '?view=image&amp;eid='.$this->Id().'&amp;fid='.$imageData['FrameId'].'&amp;width='.$thumbData['Width'].'&amp;height='.$thumbData['Height'];
-
-    return $thumbData;
-  } // end function createListThumbnail
-
   function ThumbnailWidth( ) {
     if ( ! ( property_exists($this, 'ThumbnailWidth') ) ) {
       if ( ZM_WEB_LIST_THUMB_WIDTH ) {
@@ -882,62 +854,21 @@ class Event extends ZM_Object {
     return $this->Tags;
   }
 
-  public function GenerateVideo($rate=0, $fps=0, $scale=0, $size=0, $overwrite=false, $format='mp4', $transforms='', $output_dir='')  {
+  // Makes an mp4 of the event at its recorded speed and size. zmvideo.pl, run by
+  // createVideo(), is the one that takes a rate, scale, format or transforms.
+  public function GenerateVideo($output_dir='')  {
     $event_path = $this->Path();
     // Where the video and its log are written; the events' own storage unless a directory is given.
     $out_path = $output_dir !== '' ? $output_dir : $event_path;
     // Name is user editable; keep the output file inside the event directory.
     $video_name = preg_replace('/^[-.]/', '_', preg_replace('/[^-A-Za-z0-9_.]/', '_', $this->Name()));
 
-    $file_parts = [$video_name];
-    if ( $rate ) {
-      $file_rate = str_replace('.', '_', $rate);
-      $file_rate = str_replace('_00', '', $file_rate);
-      $file_rate = preg_replace('/(_\d+)0+$/', '$1', $file_rate);
-      $file_parts[] = 'r'.$file_rate;
-    } else if ( $fps ) {
-      $file_fps = str_replace('.', '_', $fps);
-      $file_fps = str_replace('_00', '', $file_fps);
-      $file_fps = preg_replace('/(_\d+)0+$/', '$1', $file_rate);
-      $file_parts[] = 'R'.$file_fps;
-    }
-
-    if ( $scale ) {
-      $file_scale = str_replace('.', '_', $scale);
-      $file_scale = str_replace('/_00/', '', $file_scale);
-      $file_scale = preg_replace('/(_\d+)0+$/', '$1', $file_scale);
-      $file_parts[] = 's'.$file_scale;
-    } else if ( $size ) {
-      $file_size = 'S'.$size;
-      $file_parts[] = $file_size;
-    }
-    array_merge($file_parts, explode(',', $transforms));
-    $video_file = implode('-', $file_parts).'.'.$format;
-    if ( $overwrite || ! file_exists($out_path.'/'.$video_file) ) {
+    $video_file = $video_name.'.mp4';
+    if (!file_exists($out_path.'/'.$video_file)) {
       Info("Creating video file $video_file for event ".$this->Id());
 
       $frame_rate = $this->Length() > 0 ? sprintf('%.2f', $this->Frames()/$this->Length()) : 1;
-      if ($rate) {
-        if ( $rate != 1.0 ) {
-          $frame_rate *= $rate;
-        }
-      } else if ( $fps ) {
-        $frame_rate = $fps;
-      }
-
-      $width = $this->Width();
-      $height = $this->Height();
-      $video_size = " {$width}x{$height}";
-
-      if ( $scale ) {
-        if ( $scale != 1.0 ) {
-          $width = int($width*$scale);
-          $height = int($height*$scale);
-          $video_size = " {$width}x{$height}";
-        }
-      } else if ( $size ) {
-        $video_size = $size;
-      }
+      $video_size = $this->Width().'x'.$this->Height();
       // Every argument is quoted on its own so no event field can add
       // arguments or commands. The configured option strings hold several
       // options each, so they are split on whitespace; shell quoting inside
@@ -947,10 +878,7 @@ class Event extends ZM_Object {
         preg_split('/\s+/', ZM_FFMPEG_INPUT_OPTIONS, -1, PREG_SPLIT_NO_EMPTY),
         ['-i', $event_path.'/'.( $this->DefaultVideo() ? $this->DefaultVideo() : '%0'.ZM_EVENT_IMAGE_DIGITS .'d-capture.jpg' )]
       );
-      foreach (explode(',', $transforms) as $t) {
-        if ($t !== '') array_push($command, '-vf', $t);
-      }
-      array_push($command, '-s', trim($video_size));
+      array_push($command, '-s', $video_size);
       $command = array_merge($command,
         preg_split('/\s+/', ZM_FFMPEG_OUTPUT_OPTIONS, -1, PREG_SPLIT_NO_EMPTY),
         [$out_path.'/'.$video_file]

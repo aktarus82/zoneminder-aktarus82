@@ -22,7 +22,6 @@ class Logger {
   private $id = 'web';
   private $idRoot = 'web';
   private $idArgs = '';
-  private $useErrorLog = true;
 
   private $level = self::INFO;
   private $termLevel = self::NOLOG;
@@ -36,7 +35,6 @@ class Logger {
 
   private $logPath = ZM_PATH_LOGS;
   private $logFile = '';
-  private $logFd = NULL;
 
   private $savedLogErrors = null;
   private $savedErrorReporting = null;
@@ -61,15 +59,6 @@ class Logger {
     self::PANIC   => LOG_ERR,
     self::AUDIT   => LOG_NOTICE,
   );
-  private static $phpErrorLevels = array(
-    self::DEBUG   => E_USER_NOTICE,
-    self::INFO    => E_USER_NOTICE,
-    self::WARNING => E_USER_WARNING,
-    self::ERROR   => E_USER_WARNING,
-    self::FATAL   => E_USER_ERROR,
-    self::PANIC   => E_USER_ERROR,
-    self::AUDIT   => E_USER_NOTICE,
-  );
 
   private function __construct() {
     $this->hasTerm = (php_sapi_name() == 'cli' && empty($_SERVER['REMOTE_ADDR']));
@@ -84,8 +73,6 @@ class Logger {
     if ( !empty($options['id']) )
       $this->id = $options['id'];
 
-    //if ( isset($options['useErrorLog']) )
-    //$this->useErrorLog = $options['useErrorLog'];
     if ( isset($options['logPath']) ) {
       $this->logPath = $options['logPath'];
       $tempLogFile = $this->logPath.'/'.$this->id.'.log';
@@ -173,8 +160,6 @@ class Logger {
 
   private function terminate() {
     if ( $this->initialised ) {
-      if ( $this->fileLevel > self::NOLOG )
-        $this->closeFile();
       if ( $this->syslogLevel > self::NOLOG )
         $this->closeSyslog();
     }
@@ -290,13 +275,7 @@ class Logger {
   public function fileLevel($fileLevel) {
     if ( isset($fileLevel) ) {
       $fileLevel = $this->limit($fileLevel);
-      if ( $this->fileLevel != $fileLevel ) {
-        if ( $this->fileLevel > self::NOLOG )
-          $this->closeFile();
-        $this->fileLevel = $fileLevel;
-        if ( $this->fileLevel > self::NOLOG )
-          $this->openFile();
-      }
+      $this->fileLevel = $fileLevel;
     }
     return $this->fileLevel;
   }
@@ -346,21 +325,6 @@ class Logger {
     }
   }
 
-  private function openFile() {
-    if ( !$this->useErrorLog ) {
-      if ( $this->logFd = fopen($this->logPath.'/'.$this->logFile, 'a+') ) {
-        $error = error_get_last();
-        trigger_error("Can't open log file '$logFile': ".$error['message'].' @ '.$error['file'].'/'.$error['line'], E_USER_ERROR);
-        $this->fileLevel = self::NOLOG;
-      }
-    }
-  }
-
-  private function closeFile() {
-    if ( $this->logFd )
-      fclose($this->logFd);
-  }
-
   public function logPrint($level, $string, $file=NULL, $line=NULL) {
     if ( $level > $this->effectiveLevel ) {
       return;
@@ -377,21 +341,17 @@ class Logger {
       $this->id, getmypid(), $code, (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR']), $string);
 
     if ( is_null($file) ) {
-      if ( $this->useErrorLog || ($this->databaseLevel > self::NOLOG) ) {
-        $backTrace = debug_backtrace();
-        $file = $backTrace[1]['file'];
-        $line = $backTrace[1]['line'];
-        if ( $this->hasTerm )
-          $rootPath = getcwd();
-        else
-          $rootPath = $_SERVER['DOCUMENT_ROOT'];
-        $file = preg_replace('/^'.addcslashes($rootPath, '/').'\/?/', '', $file);
-      }
+      $backTrace = debug_backtrace();
+      $file = $backTrace[1]['file'];
+      $line = $backTrace[1]['line'];
+      if ( $this->hasTerm )
+        $rootPath = getcwd();
+      else
+        $rootPath = $_SERVER['DOCUMENT_ROOT'];
+      $file = preg_replace('/^'.addcslashes($rootPath, '/').'\/?/', '', $file);
     }
 
-    if ( $this->useErrorLog ) {
-      $message .= ' at '.$file.' line '.$line;
-    }
+    $message .= ' at '.$file.' line '.$line;
 
     if ( $level <= $this->termLevel ) {
       if ( $this->hasTerm ) {
@@ -403,17 +363,10 @@ class Logger {
     }
 
     if ( $level <= $this->fileLevel ) {
-      if ( $this->useErrorLog ) {
-        if ( !error_log($message."\n", 3, $this->logPath.'/'.$this->logFile) ) {
-          $error = error_get_last();
-          $this->fileLevel = self::NOLOG;
-          Error("Can't write to log file '".$this->logFile."': ".$error['message'].' @ '.$error['file'].'/'.$error['line'], E_USER_ERROR);
-        }
-      } else if ( $this->logFd ) {
-        fprintf($this->logFd, $message."\n");
-      } else {
+      if ( !error_log($message."\n", 3, $this->logPath.'/'.$this->logFile) ) {
+        $error = error_get_last();
         $this->fileLevel = self::NOLOG;
-        Error('No logFd but have fileLevel logging!?');
+        Error("Can't write to log file '".$this->logFile."': ".$error['message'].' @ '.$error['file'].'/'.$error['line'], E_USER_ERROR);
       }
     }
 
@@ -440,14 +393,8 @@ class Logger {
         Error("Can't write log entry '$sql': ". $ex->getMessage());
       }
     }
-    // This has to be last as trigger_error can be fatal
-    if ( $level <= $this->weblogLevel ) {
-      if ( $this->useErrorLog ) {
-        error_log($message, 0);
-      } else {
-        trigger_error($message, self::$phpErrorLevels[$level]);
-      }
-    }
+    if ( $level <= $this->weblogLevel )
+      error_log($message, 0);
   }
 };
 

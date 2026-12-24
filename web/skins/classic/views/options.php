@@ -224,16 +224,12 @@ if ($forceCssEntry !== null) {
   $configCats = array();
 
   $result = $dbConn->query('SELECT * FROM `Config` ORDER BY `Id` ASC');
-  if (!$result) {
-    echo mysql_error();
-  } else {
-    while ($row = dbFetchNext($result)) {
-      $config[$row['Name']] = $row;
-      if ( !($configCat = &$configCats[$row['Category']]) ) {
-        $configCats[$row['Category']] = array();
-      }
-      $configCats[$row['Category']][$row['Name']] = &$config[$row['Name']];
+  while ($row = dbFetchNext($result)) {
+    $config[$row['Name']] = $row;
+    if ( !($configCat = &$configCats[$row['Category']]) ) {
+      $configCats[$row['Category']] = array();
     }
+    $configCats[$row['Category']][$row['Name']] = &$config[$row['Name']];
   }
 
   if ($tab == 'web') {

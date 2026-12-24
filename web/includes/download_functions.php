@@ -160,7 +160,7 @@ function downloadEvents(
       $existing = findVideoEventFile($event, '*');
       if ($existing === '' or !filesize($existing)) {
         # Written under the export directory, not the events' storage, which may be nearly full.
-        $generated = $event->GenerateVideo(0, 0, 0, 0, false, 'mp4', '', $generated_dir);
+        $generated = $event->GenerateVideo($generated_dir);
         if ($generated) $generatedVideos[$event->Id()] = $generated_dir.'/'.$generated;
       }
     }

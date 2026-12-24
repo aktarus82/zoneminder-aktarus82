@@ -30,7 +30,7 @@ function Info($s) {}
 $eventdir = $stubdir.'/event';
 @mkdir($eventdir, 0700, true);
 $fake = $stubdir.'/ffmpeg';
-file_put_contents($fake, "#!/bin/sh\nfor last; do :; done\n: > \"\$last\"\n");
+file_put_contents($fake, "#!/bin/sh\necho \"\$@\" > '$stubdir/args'\nfor last; do :; done\n: > \"\$last\"\n");
 chmod($fake, 0755);
 
 define('ZM_PATH_FFMPEG', $fake);
@@ -52,6 +52,9 @@ try {
   $file = get_class($e);
 }
 check('an event with no length still gets a video', $file, 'one_frame.mp4');
+
+check('ffmpeg arguments', trim(file_get_contents($stubdir.'/args')),
+  "-y -r 1 -i $eventdir/%05d-capture.jpg -s 160x120 $eventdir/one_frame.mp4");
 
 echo "\n$passes passed, $failures failed\n";
 array_map('unlink', glob($eventdir.'/*'));

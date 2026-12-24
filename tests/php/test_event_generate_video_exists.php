@@ -61,7 +61,7 @@ $outdir = $stubdir.'/out';
 mkdir($outdir, 0700);
 file_put_contents($outdir.'/Event-77.mp4', 'video');
 try {
-  $got = $event->GenerateVideo(0, 0, 0, 0, false, 'mp4', '', $outdir);
+  $got = $event->GenerateVideo($outdir);
 } catch (\Throwable $e) {
   $got = get_class($e);
 }

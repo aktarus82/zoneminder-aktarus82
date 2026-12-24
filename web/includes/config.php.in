@@ -302,8 +302,6 @@ function loadConfig( $defineConsts=true ) {
 
   $dbConn = zmDbConn();
   $result = $dbConn->query('SELECT Name,Value,Type,Private FROM Config');
-  if ( !$result )
-    echo mysql_error();
   while( $row = dbFetchNext($result) ) {
     $name = $row['Name'];
     if ($name == 'ZM_AUTH_HASH_SECRET') {

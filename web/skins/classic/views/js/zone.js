@@ -908,20 +908,6 @@ function changePlayer() {
   }
 }
 
-//Make sure the various refreshes are still taking effect
-function watchdogCheck(type) {
-  if ( watchdogInactive[type] ) {
-    watchdogFunctions[type]();
-    watchdogInactive[type] = false;
-  } else {
-    watchdogInactive[type] = true;
-  }
-}
-
-function watchdogOk(type) {
-  watchdogInactive[type] = false;
-}
-
 function presetSelectorBlur() {
   //this.selectedIndex = 0;
 }

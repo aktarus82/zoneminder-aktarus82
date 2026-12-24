@@ -60,51 +60,6 @@ function getCurrentNameLayout() {
   return layouts[parseInt($j('#zmMontageLayout').val())].Name;
 }
 
-function setSpeed(newSpeed) {
-  lastSpeed = currentSpeed;
-  currentSpeed = newSpeed;
-  setCookie('speed', String(currentSpeed), 3600);
-  for (let i=0, length = monitors.length; i < length; i++) {
-    const monitorStream = monitors[i];
-    if (lastSpeed != '0' && currentSpeed != '0') {
-      monitorStream.setMaxFPS(currentSpeed);
-    } else if (lastSpeed != '0') {
-      monitorStream.pause();
-      // pause
-    } else {
-      // play
-      monitorStream.play();
-    }
-    this.started = true;
-  }
-}
-
-function speedChange(ddm) {
-  lastSpeed = $j(ddm).val();
-  if (lastSpeed == '0') {
-    pausedClicked();
-  } else {
-    playClicked();
-  }
-}
-
-function pauseClicked() {
-  console.log('pauseClicked');
-  setSpeed('0');
-  $j('#playBtn').show();
-  $j('#pauseBtn').hide();
-  $j('#speed').val(speed);
-}
-
-function playClicked() {
-  console.log(lastSpeed);
-  if (!lastSpeed) lastSpeed = 'auto';
-  setSpeed(lastSpeed);
-  $j('#playBtn').hide();
-  $j('#pauseBtn').show();
-  $j('#speed').val(speed);
-}
-
 function getStream(id) {
   return document.getElementById('liveStream'+id);
 }

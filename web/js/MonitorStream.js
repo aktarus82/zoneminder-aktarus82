@@ -1499,7 +1499,6 @@ function MonitorStream(monitorData) {
       return;
     }
 
-    //watchdogOk('stream');
     //this.streamCmdTimer = clearTimeout(this.streamCmdTimer);
 
     if (respObj.result == 'Ok') {
@@ -1696,7 +1695,6 @@ function MonitorStream(monitorData) {
 
   /* getStatusCmd is used when not streaming, since there is no persistent zms */
   this.getStatusCmdResponse=function(respObj, respText) {
-    //watchdogOk('status');
     if (respObj.result == 'Ok') {
       const captureFPSValue = $j('#captureFPSValue'+this.id);
       const analysisFPSValue = $j('#analysisFPSValue'+this.id);
