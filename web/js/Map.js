@@ -22,6 +22,9 @@ function _classCallCheck(instance, Constructor) {
   }
 }
 
+// Monitors this close together share a pin on the map
+const MAP_PIN_GROUP_METRES = 10;
+
 // The popup is set as HTML by Leaflet, so every value from the API is escaped.
 function mapPopupEscape(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;'})[c]);
@@ -104,27 +107,6 @@ var ZMMap = function() {
 
               for (let i=0, len = monitors.monitors.length; i<len; i++) {
                 const monitor = monitors.monitors[i].Monitor;
-                if (!monitor.Latitude || !monitor.Longitude) continue;
-                if (!pins.length) {
-                  pins[pins.length] = {
-                    latitude: monitor.Latitude,
-                    longitude: monitor.Longitude,
-                    monitors: [monitor]
-                  };
-                  continue;
-                }
-                for (let ii=0; ii < pins.len; ii++) {
-                  if (haversineDistance(
-                      pins[ii].latitude, monitor.Latitude,
-                      pins[ii].longitude, monitor.Longitude,
-                  ) > 10 ) {
-                    pins[ii].monitors[pins[ii].monitors.length] = monitor;
-                  }
-                }
-              }
-              for (let i=0, len = monitors.monitors.length; i<len; i++) {
-                const monitor = monitors.monitors[i].Monitor;
-                console.log(monitor);
                 if (!(monitor.Latitude && monitor.Longitude)) {
                   console.log("Monitor", monitor.Name, "Has no latitude or longitude");
                   continue;
@@ -140,24 +122,44 @@ var ZMMap = function() {
 
                 const url_to_zms = zmAuth.appendTo(server.urlToZMS()+'?scale=60&mode=single&monitor='+id);
                 const popup = mapPopupHtml(thisUrl, id, monitor.Name, res, fps, url_to_zms, events);
+                let severity = 0;
                 if (monitor_status.Status == 'Connected') {
-                  L.marker([monitor.Latitude, monitor.Longitude], {icon: this.iconoConectada})
-                      .addTo(this.map).bindPopup(popup);
-                  //.addTo(map).bindTooltip(popup);
                   cant_connected += 1;
                 } else if (event_summary.TotalEvents > 0) {
-                  L.marker([monitor.Latitude, monitor.Longitude], {icon: this.iconoDesconectada})
-                      .addTo(this.map).bindPopup(popup);
-                  //.addTo(map).bindTooltip(popup);
+                  severity = 1;
                   cant_disconnected += 1;
                 } else {
-                  L.marker([monitor.Latitude, monitor.Longitude], {icon: this.iconoError})
-                      .addTo(this.map).bindPopup(popup);
+                  severity = 2;
                   cant_error += 1;
                 }
-                bounds.push([monitor.Latitude, monitor.Longitude]);
                 total_cameras += 1;
+
+                // Pins on top of each other can't be clicked, so monitors in one place share one
+                const near = pins.find((pin) => mapDistance(
+                    pin.latitude, pin.longitude, monitor.Latitude, monitor.Longitude) <= MAP_PIN_GROUP_METRES);
+                if (near) {
+                  near.popups.push(popup);
+                  near.severity = Math.max(near.severity, severity);
+                } else {
+                  pins.push({
+                    latitude: monitor.Latitude,
+                    longitude: monitor.Longitude,
+                    popups: [popup],
+                    severity: severity
+                  });
+                }
               } // end foreach monitor
+
+              // By severity: a shared pin shows its worst monitor
+              const icons = [this.iconoConectada, this.iconoDesconectada, this.iconoError];
+              for (const pin of pins) {
+                // Not Leaflet's maxHeight: it measures the popup before the images have loaded
+                const popup = pin.popups.length == 1 ? pin.popups[0] :
+                  '<div style="max-height: 400px; overflow-y: auto;">'+pin.popups.join('<hr/>')+'</div>';
+                L.marker([pin.latitude, pin.longitude], {icon: icons[pin.severity]})
+                    .addTo(this.map).bindPopup(popup);
+                bounds.push([pin.latitude, pin.longitude]);
+              }
               if (bounds.length) this.map.fitBounds(bounds, {maxZoom: 12});
               const percent_connected = Number.parseFloat(total_cameras ? (cant_connected*100)/total_cameras : 0).toFixed(2);
               const percent_disconnected = Number.parseFloat(total_cameras ? (cant_disconnected*100)/total_cameras : 0).toFixed(2);
@@ -185,28 +187,11 @@ var ZMMap = function() {
   return ZMMap;
 }();
 
-function haversineDistance($lat1, $lon1, $lat2, $lon2) {
-  // Convert latitude and longitude from degrees to radians
-  const $lat1Rad = deg2rad($lat1);
-  const $lon1Rad = deg2rad($lon1);
-  const $lat2Rad = deg2rad($lat2);
-  const $lon2Rad = deg2rad($lon2);
-
-  // Calculate differences
-  const $latDiff = $lat2Rad - $lat1Rad;
-  const $lonDiff = $lon2Rad - $lon1Rad;
-
-  // Haversine formula
-  const $a = sin($latDiff / 2) * sin($latDiff / 2) +
-    cos($lat1Rad) * cos($lat2Rad) *
-    sin($lonDiff / 2) * sin($lonDiff / 2);
-  const $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
-
-  // Earth's radius in kilometers (you can use 3959 for miles)
-  const $radius = 6371;
-
-  // Calculate the distance
-  const $distance = $radius * $c;
-
-  return $distance;
+// Metres between two points given in degrees (haversine formula)
+function mapDistance(lat1, lon1, lat2, lon2) {
+  const radians = (degrees) => degrees * Math.PI / 180;
+  const sinLat = Math.sin(radians(lat2 - lat1) / 2);
+  const sinLon = Math.sin(radians(lon2 - lon1) / 2);
+  const a = sinLat * sinLat + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * sinLon * sinLon;
+  return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
