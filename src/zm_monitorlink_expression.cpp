@@ -72,7 +72,7 @@ bool MonitorLinkExpression::parse() {
   tree_ = parse_expression(tokens, current);
   if (has_unused(tokens, current))
     tree_ = nullptr;
-  return true;
+  return tree_ != nullptr;
 }
 
 bool MonitorLinkExpression::evaluate() {

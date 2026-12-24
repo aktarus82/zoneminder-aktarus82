@@ -35,7 +35,7 @@ TEST_CASE("MonitorLinkExpression does not refer to the caller's string", "[Monit
     expression = std::make_unique<MonitorLinkExpression>(linked);
     linked.assign(64, '|');
   }
-  REQUIRE(expression->parse());
+  REQUIRE_FALSE(expression->parse());
   MonitorLinkExpression::Result result = expression->result();
   REQUIRE_FALSE(result.success);
 }
@@ -43,25 +43,36 @@ TEST_CASE("MonitorLinkExpression does not refer to the caller's string", "[Monit
 TEST_CASE("MonitorLinkExpression rejects malformed syntax and unconsumed tokens without crashing", "[MonitorLink]") {
   SECTION("leading right parenthesis does not dereference null left operand") {
     MonitorLinkExpression expression(") abc");
-    REQUIRE(expression.parse());
+    REQUIRE_FALSE(expression.parse());
     REQUIRE_FALSE(expression.result().success);
   }
 
   SECTION("empty parentheses do not crash") {
     MonitorLinkExpression expression("()");
-    REQUIRE(expression.parse());
+    REQUIRE_FALSE(expression.parse());
     REQUIRE_FALSE(expression.result().success);
   }
 
   SECTION("single operator token is rejected") {
     MonitorLinkExpression expression("&");
-    REQUIRE(expression.parse());
+    REQUIRE_FALSE(expression.parse());
     REQUIRE_FALSE(expression.result().success);
   }
 
   SECTION("unbalanced trailing parenthesis is rejected") {
     MonitorLinkExpression expression("abc )");
-    REQUIRE(expression.parse());
+    REQUIRE_FALSE(expression.parse());
+    REQUIRE_FALSE(expression.result().success);
+  }
+  SECTION("unclosed parenthesis is rejected") {
+    MonitorLinkExpression expression("(a | b");
+    REQUIRE_FALSE(expression.parse());
+    REQUIRE_FALSE(expression.result().success);
+  }
+
+  SECTION("missing operand is rejected") {
+    MonitorLinkExpression expression("a |");
+    REQUIRE_FALSE(expression.parse());
     REQUIRE_FALSE(expression.result().success);
   }
 }

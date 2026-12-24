@@ -190,6 +190,8 @@ function validateForm(form) {
         errors[errors.length] = "<?php echo translate('BadSignalCheckColour') ?>";
     if ( !form.elements['newMonitor[WebColour]'].value || !form.elements['newMonitor[WebColour]'].value.match( /^[#0-9a-zA-Z]+$/ ) )
       errors[errors.length] = "<?php echo translate('BadWebColour') ?>";
+    if ( form.elements['newMonitor[LinkedMonitors]'] && !linked_monitors_valid(form.elements['newMonitor[LinkedMonitors]'].value) )
+      errors[errors.length] = "<?php echo translate('BadLinkedMonitors') ?>";
   }
 
   if ( form.elements['newMonitor[RTSPStreamName]'] && form.elements['newMonitor[RTSPStreamName]'].value

@@ -182,6 +182,7 @@ $SLANG = array(
     'BadImageBufferCount'   => 'Image buffer size must be an integer of 2 or more',
     'BadLabelX'             => 'Label X co-ordinate must be set to an integer of zero or more',
     'BadLabelY'             => 'Label Y co-ordinate must be set to an integer of zero or more',
+    'BadLinkedMonitors'     => 'Linked monitors is not a valid expression. Check for unmatched brackets and missing monitors, e.g. (1|2)&3',
     'BadMaxFPS'             => 'Maximum FPS must be a positive integer or floating point value',
     'BadNameChars'          => 'Names may only contain letters, numbers, parentheses, slashes, and the space, period, minus, colon, and underscore characters.',
     'BadNameCharsList'      => 'The monitor name contains invalid characters, such as:',

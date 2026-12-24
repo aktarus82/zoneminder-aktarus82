@@ -215,79 +215,51 @@ function ui_to_expr(container, expr_input) {
   expr_input.val(expr);
 }
 
-function parse_expression(tokens) {
-  if (tokens.length == 1) {
-    return {token: tokens[0]};
-  }
+// Whether zmc can parse the expression, following MonitorLinkExpression::parse()
+// in src/zm_monitorlink_expression.cpp. An empty one, meaning no links, is valid.
+// What a link refers to is not checked.
+function linked_monitors_valid(expr) {
+  if (!expr.trim()) return true;
 
-  let left = parse_and(tokens);
-  if (token_index < tokens.length && tokens[token_index] != '|' && tokens[token_index] != ',') {
-    return left;
-  }
-
-  while (token_index < tokens.length && ( tokens[token_index] == '|' || tokens[token_index] == ',')) {
-    var logical_or = {type: '|'};
-    token_index++;
-
-    var right = parse_and(tokens);
-    if (right == null) {
-      return null;
+  // Repeated brackets are one token in the editor but separate ones to zmc, and
+  // zmc ignores blanks around operators and brackets.
+  const tokens = [];
+  for (const token of tokenize(expr)) {
+    if (token.type == 'link') {
+      if (token.value.trim()) tokens.push('link');
+    } else {
+      tokens.push(...token.value);
     }
-
-    logical_or.left = left;
-    logical_or.right = right;
-    left = logical_or;
   }
 
-  return left;
-} // end function parse_expression
-
-function parse_and(tokens) {
-  var left = parse_parentheses(tokens);
-
-  if (left == null) {
-    return null;
-  }
-
-  while ((token_index < tokens.length) && (tokens[token_index] == '&')) {
-    ++token_index;
-
-    var logical_and = {type: '&'};
-
-    right = parse_parentheses(tokens);
-    if (right == null) {
-      return null;
+  // zmc drops a comma with nothing on one side
+  const terms = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] == ',') {
+      const before = terms[terms.length-1];
+      const after = tokens[i+1];
+      if (!before || before == '(' || before == ',' || !after || after == ')' || after == ',') continue;
     }
-
-    logical_and.left = left;
-    logical_and.right = right;
-    left = logical_and;
+    terms.push(tokens[i]);
   }
 
-  return left;
-}
+  let index = 0;
 
-
-function parse_parentheses(tokens) {
-  if (token_index == tokens.length) {
-    return null;
+  function parse_term() {
+    const term = terms[index++];
+    if (term == 'link') return true;
+    return term == '(' && parse_expression() && terms[index++] == ')';
   }
 
-  if (tokens[token_index] == '(') {
-    ++token_index;
-    var expression = parse_expression(tokens);
-
-    // Because we are parsing a left, there SHOULD be a remaining right. If not, invalid.
-    if (token_index == tokens.length) return null;
-
-    if (tokens[token_index++] == ')') {
-      return expression;
+  // Precedence does not matter for whether it is valid
+  function parse_expression() {
+    if (!parse_term()) return false;
+    while (terms[index] == '&' || terms[index] == '|' || terms[index] == ',') {
+      index++;
+      if (!parse_term()) return false;
     }
-  } else if (tokens[token_index].type == MONITORLINK) {
-    var link = {token: tokens[token_index]};
-    token_index++;
-    return link;
+    return true;
   }
 
-  return null;
+  return parse_expression() && index == terms.length;
 }

@@ -3048,7 +3048,8 @@ void Monitor::ReloadLinkedMonitors() {
 #endif
   linked_monitors = new MonitorLinkExpression(linked_monitors_string);
   if (!linked_monitors->parse()) {
-    Warning("Failed parsing linked_monitors");
+    Warning("Monitor %u %s: ignoring invalid linked monitors '%s'",
+            id, name.c_str(), linked_monitors_string.c_str());
     delete linked_monitors;
     linked_monitors = nullptr;
   }
